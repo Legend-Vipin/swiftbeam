@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.swiftbeam"
+    namespace = "Transfer.with.swiftbwam"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
