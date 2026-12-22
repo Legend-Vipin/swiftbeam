@@ -14,6 +14,7 @@ import 'screens/home_screen.dart';
 import 'screens/permissions_screen.dart';
 import 'screens/receiver_tablet_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/share_room_screen.dart';
 import 'screens/transfer_complete_screen.dart';
 import 'screens/transfer_dashboard_screen.dart';
 import 'theme/colors.dart';
@@ -206,6 +207,9 @@ class _SwiftBeamNavigationWrapperState
         },
         onReceivePressed: () {
           _navigateToScreen(const ReceiverTabletScreen());
+        },
+        onWebPortalPressed: () {
+          _navigateToScreen(const ShareRoomScreen());
         },
         onPermissionsPressed: () {
           _navigateToScreen(

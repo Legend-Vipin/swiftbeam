@@ -185,9 +185,9 @@ class _TransferDashboardScreenState
                 // Navigation Action Button
                 NeonButton(
                   label:
-                      activeCount > 0 ? 'Complete Transfer' : 'Return to Home',
+                      activeCount > 0 ? 'Run in Background' : 'Return to Home',
                   icon: activeCount > 0
-                      ? Icons.check_circle_rounded
+                      ? Icons.open_in_new_rounded
                       : Icons.home_rounded,
                   onPressed: widget.onComplete,
                 ),

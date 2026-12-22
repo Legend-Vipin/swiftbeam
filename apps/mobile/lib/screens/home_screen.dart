@@ -7,12 +7,14 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onSendPressed;
   final VoidCallback onReceivePressed;
   final VoidCallback onPermissionsPressed;
+  final VoidCallback? onWebPortalPressed;
 
   const HomeScreen({
     super.key,
     required this.onSendPressed,
     required this.onReceivePressed,
     required this.onPermissionsPressed,
+    this.onWebPortalPressed,
   });
 
   @override
@@ -86,91 +88,94 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
 
               // Central Visual / Connection Illustration
               Expanded(
                 child: GlassContainer(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Stack(
-                        alignment: Alignment.center,
+                  padding: const EdgeInsets.all(20),
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          // Outer glowing ring
-                          Container(
-                            width: 140,
-                            height: 140,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: SwiftBeamColors.primaryCyan.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                  blurRadius: 30,
-                                  spreadRadius: 10,
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              // Outer glowing ring
+                              Container(
+                                width: 120,
+                                height: 120,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: SwiftBeamColors.primaryCyan
+                                          .withValues(alpha: 0.25),
+                                      blurRadius: 30,
+                                      spreadRadius: 10,
+                                    ),
+                                    BoxShadow(
+                                      color: SwiftBeamColors.accentPurple
+                                          .withValues(alpha: 0.2),
+                                      blurRadius: 40,
+                                      spreadRadius: 5,
+                                    ),
+                                  ],
                                 ),
-                                BoxShadow(
-                                  color: SwiftBeamColors.accentPurple
-                                      .withValues(alpha: 0.2),
-                                  blurRadius: 40,
-                                  spreadRadius: 5,
+                              ),
+                              Container(
+                                width: 96,
+                                height: 96,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: SwiftBeamColors.primaryGradient,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: SwiftBeamColors.primaryCyan
+                                          .withValues(alpha: 0.4),
+                                      blurRadius: 15,
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            width: 110,
-                            height: 110,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: SwiftBeamColors.primaryGradient,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: SwiftBeamColors.primaryCyan.withValues(
-                                    alpha: 0.4,
-                                  ),
-                                  blurRadius: 15,
-                                ),
-                              ],
-                            ),
-                            child: Center(
-                              child: ClipOval(
-                                child: Image.asset(
-                                  'assets/logo.png',
-                                  width: 72,
-                                  height: 72,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Icon(
-                                    Icons.bolt_rounded,
-                                    size: 64,
-                                    color: Colors.white,
+                                child: Center(
+                                  child: ClipOval(
+                                    child: Image.asset(
+                                      'assets/logo.png',
+                                      width: 64,
+                                      height: 64,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.bolt_rounded,
+                                        size: 56,
+                                        color: Colors.white,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Ready to Beam',
+                            style: SwiftBeamTypography.headlineMedium,
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'High-speed encrypted peer-to-peer file sharing via QUIC & Wi-Fi Direct',
+                            textAlign: TextAlign.center,
+                            style: SwiftBeamTypography.bodyLarge,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 24),
-                      const Text(
-                        'Ready to Beam',
-                        style: SwiftBeamTypography.headlineMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'High-speed encrypted peer-to-peer file sharing via QUIC & Wi-Fi Direct',
-                        textAlign: TextAlign.center,
-                        style: SwiftBeamTypography.bodyLarge,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
 
               // Action Cards: Split SEND / RECEIVE
               Row(
@@ -252,6 +257,49 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              if (onWebPortalPressed != null) ...[
+                const SizedBox(height: 14),
+                GlassContainer(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                  onTap: onWebPortalPressed,
+                  borderColor: SwiftBeamColors.successGreen.withValues(
+                    alpha: 0.4,
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.swap_horiz_rounded,
+                        color: SwiftBeamColors.successGreen,
+                        size: 28,
+                      ),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Two-Way Web Portal & Wi-Fi Direct',
+                              style: SwiftBeamTypography.titleMedium,
+                            ),
+                            Text(
+                              'Send & receive simultaneously with any browser',
+                              style: SwiftBeamTypography.bodyMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        color: Colors.white54,
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),

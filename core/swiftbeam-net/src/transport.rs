@@ -64,17 +64,19 @@ impl TransportManager {
         self.listen_port = Some(port);
         self._stop_tx = Some(stop_tx);
 
-        // 3. Get actual LAN IP Address (resolving interface instead of loopback)
-        let local_ip = Some(resolve_local_ip());
+        // 3. Collect prioritized IPv4 candidates (Wi-Fi Direct / Hotspot first, then Wi-Fi/LAN)
+        let candidates = resolve_all_local_ips();
+        let local_ip = candidates.first().cloned().or_else(|| Some("127.0.0.1".to_string()));
 
         // 4. Generate QR Code payload
-        let qr = QrBootstrap::new(
+        let mut qr = QrBootstrap::new(
             device_id,
             local_ip,
             port,
             pub_key_b64,
             600, // 10 minutes expiry
         );
+        qr.candidates = candidates;
 
         info!("Receiver ready. QR generated: session {}", qr.session);
 
@@ -116,59 +118,136 @@ impl TransportManager {
             None
         };
 
-        // Transport Negotiation (Priority Queue)
-
-        // Priority 1: Same Wi-Fi (Direct QUIC)
-        if let Some(ip) = qr.ip {
-            info!("Attempting Priority 1: Same Wi-Fi (IP: {}:{})", ip, qr.port);
-            let server_addr: SocketAddr = format!("{}:{}", ip, qr.port).parse()?;
-
-            // Initiate the sender client over QUIC
-            start_sender_client(server_addr, file_path, pinned_pub, event_tx).await?;
-
-            self.transport_type = Some(TransportType::SameWifi);
-            info!("Transfer completed via Same Wi-Fi.");
-            return Ok(());
+        // Build deduplicated ordered candidate IPs (Wi-Fi Direct / Hotspot first, then primary IP)
+        let mut candidate_ips: Vec<String> = Vec::new();
+        for c in &qr.candidates {
+            if !c.is_empty() && !candidate_ips.contains(c) {
+                candidate_ips.push(c.clone());
+            }
+        }
+        if let Some(ip) = &qr.ip {
+            if !ip.is_empty() && !candidate_ips.contains(ip) {
+                candidate_ips.insert(0, ip.clone());
+            }
         }
 
-        // Priority 2: BLE (TODO)
-        warn!("Same Wi-Fi failed or IP unavailable. Falling back to BLE discovery...");
+        // Transport Negotiation (Priority Queue: Wi-Fi Direct -> Same Wi-Fi)
+        let mut last_err: Option<anyhow::Error> = None;
+        for ip in candidate_ips {
+            let is_wifi_direct = ip.starts_with("192.168.49.") || ip.starts_with("192.168.43.");
+            info!(
+                "Attempting {} (IP: {}:{})",
+                if is_wifi_direct { "Wi-Fi Direct" } else { "Same Wi-Fi" },
+                ip,
+                qr.port
+            );
+            let server_addr: SocketAddr = match format!("{}:{}", ip, qr.port).parse() {
+                Ok(addr) => addr,
+                Err(e) => {
+                    last_err = Some(e.into());
+                    continue;
+                }
+            };
 
-        Err(anyhow::anyhow!("All transports failed"))
-    }
-}
-
-fn resolve_local_ip() -> String {
-    // Strategy 1: UDP connect trick (works when any gateway is reachable)
-    let targets = ["1.1.1.1:80", "192.168.1.1:80", "10.0.0.1:80", "8.8.8.8:80"];
-    for target in targets {
-        if let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0") {
-            if socket.connect(target).is_ok() {
-                if let Ok(addr) = socket.local_addr() {
-                    let ip = addr.ip();
-                    if !ip.is_loopback() && !ip.is_unspecified() {
-                        return ip.to_string();
-                    }
+            match start_sender_client(server_addr, file_path.clone(), pinned_pub, event_tx.clone()).await {
+                Ok(()) => {
+                    self.transport_type = Some(if is_wifi_direct {
+                        TransportType::WifiDirect
+                    } else {
+                        TransportType::SameWifi
+                    });
+                    info!("Transfer completed via {:?}.", self.transport_type);
+                    return Ok(());
+                }
+                Err(e) => {
+                    warn!("Endpoint {} failed: {}", server_addr, e);
+                    last_err = Some(e);
                 }
             }
         }
-    }
 
-    // Strategy 2: Enumerate network interfaces directly (offline networks)
+        warn!("All IP endpoints failed. Falling back to BLE discovery...");
+        Err(last_err.unwrap_or_else(|| anyhow::anyhow!("All transports failed")))
+    }
+}
+
+fn resolve_all_local_ips() -> Vec<String> {
+    let mut p2p_ips = Vec::new();
+    let mut wifi_lan_ips = Vec::new();
+    let mut other_ips = Vec::new();
+
     if let Ok(interfaces) = if_addrs::get_if_addrs() {
         for iface in interfaces {
             if iface.is_loopback() {
                 continue;
             }
             if let std::net::IpAddr::V4(v4) = iface.ip() {
-                if !v4.is_loopback() && !v4.is_link_local() && !v4.is_unspecified() {
-                    return v4.to_string();
+                if v4.is_loopback() || v4.is_link_local() || v4.is_unspecified() {
+                    continue;
+                }
+                let ip_str = v4.to_string();
+                let name = iface.name.to_lowercase();
+                if name.contains("p2p")
+                    || name.contains("ap")
+                    || ip_str.starts_with("192.168.49.")
+                    || ip_str.starts_with("192.168.43.")
+                {
+                    if !p2p_ips.contains(&ip_str) {
+                        p2p_ips.push(ip_str);
+                    }
+                } else if name.contains("wlan")
+                    || name.contains("wl")
+                    || name.contains("en")
+                    || name.contains("eth")
+                {
+                    if !wifi_lan_ips.contains(&ip_str) {
+                        wifi_lan_ips.push(ip_str);
+                    }
+                } else if !other_ips.contains(&ip_str) {
+                    other_ips.push(ip_str);
                 }
             }
         }
     }
 
-    "127.0.0.1".to_string()
+    // Also probe default route via UDP connect trick if not already present
+    let targets = ["1.1.1.1:80", "192.168.1.1:80", "10.0.0.1:80"];
+    for target in targets {
+        if let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0") {
+            if socket.connect(target).is_ok() {
+                if let Ok(addr) = socket.local_addr() {
+                    if let std::net::IpAddr::V4(v4) = addr.ip() {
+                        let ip_str = v4.to_string();
+                        if !v4.is_loopback()
+                            && !v4.is_unspecified()
+                            && !p2p_ips.contains(&ip_str)
+                            && !wifi_lan_ips.contains(&ip_str)
+                            && !other_ips.contains(&ip_str)
+                        {
+                            wifi_lan_ips.push(ip_str);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut result = Vec::new();
+    result.extend(p2p_ips);
+    result.extend(wifi_lan_ips);
+    result.extend(other_ips);
+    if result.is_empty() {
+        result.push("127.0.0.1".to_string());
+    }
+    result
+}
+
+#[allow(dead_code)]
+fn resolve_local_ip() -> String {
+    resolve_all_local_ips()
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| "127.0.0.1".to_string())
 }
 
 #[cfg(test)]

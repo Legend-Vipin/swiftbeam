@@ -98,6 +98,23 @@ fn finalize_received_file(temp_path: &std::path::Path, final_path: &std::path::P
     Ok(())
 }
 
+fn build_high_throughput_transport_config() -> quinn::TransportConfig {
+    let mut transport_config = quinn::TransportConfig::default();
+    transport_config.max_concurrent_uni_streams(128u32.into());
+    transport_config.max_concurrent_bidi_streams(128u32.into());
+    transport_config.max_idle_timeout(Some(std::time::Duration::from_secs(60).try_into().unwrap()));
+    transport_config.keep_alive_interval(Some(std::time::Duration::from_secs(5)));
+
+    // Wi-Fi 6E / 1Gbps+ peak bandwidth tuning:
+    // 16 MB per-stream window, 64 MB connection receive & send windows, BBR congestion control, 2ms LAN RTT
+    transport_config.stream_receive_window((16u32 * 1024 * 1024).into());
+    transport_config.receive_window((64u32 * 1024 * 1024).into());
+    transport_config.send_window(64 * 1024 * 1024);
+    transport_config.initial_rtt(std::time::Duration::from_millis(2));
+    transport_config.congestion_controller_factory(Arc::new(quinn::congestion::BbrConfig::default()));
+    transport_config
+}
+
 pub fn get_quic_server_config() -> Result<ServerConfig> {
     rustls::crypto::ring::default_provider()
         .install_default()
@@ -119,11 +136,7 @@ pub fn get_quic_server_config() -> Result<ServerConfig> {
     let mut server_config = ServerConfig::with_crypto(Arc::new(
         quinn::crypto::rustls::QuicServerConfig::try_from(server_crypto)?,
     ));
-    let mut transport_config = quinn::TransportConfig::default();
-    transport_config.max_concurrent_uni_streams(100u32.into());
-    transport_config.max_concurrent_bidi_streams(100u32.into());
-    transport_config.max_idle_timeout(Some(std::time::Duration::from_secs(60).try_into().unwrap()));
-    server_config.transport_config(Arc::new(transport_config));
+    server_config.transport_config(Arc::new(build_high_throughput_transport_config()));
 
     Ok(server_config)
 }
@@ -142,11 +155,7 @@ pub fn get_quic_client_config() -> ClientConfig {
     let mut config = ClientConfig::new(Arc::new(
         quinn::crypto::rustls::QuicClientConfig::try_from(client_crypto).unwrap(),
     ));
-    let mut transport = quinn::TransportConfig::default();
-    transport.max_concurrent_bidi_streams(100u32.into());
-    transport.max_concurrent_uni_streams(100u32.into());
-    transport.max_idle_timeout(Some(std::time::Duration::from_secs(60).try_into().unwrap()));
-    config.transport_config(Arc::new(transport));
+    config.transport_config(Arc::new(build_high_throughput_transport_config()));
 
     config
 }

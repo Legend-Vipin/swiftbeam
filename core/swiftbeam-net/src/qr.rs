@@ -7,6 +7,8 @@ pub struct QrBootstrap {
     pub device_id: String,
     pub session: String,
     pub ip: Option<String>,
+    #[serde(default)]
+    pub candidates: Vec<String>,
     pub port: u16,
     pub token: String,
     pub pub_key: String, // Base64 encoded public key
@@ -43,10 +45,13 @@ impl QrBootstrap {
             .map(char::from)
             .collect();
 
+        let candidates = ip.iter().cloned().collect();
+
         Self {
             device_id,
             session,
             ip,
+            candidates,
             port,
             token,
             pub_key,
