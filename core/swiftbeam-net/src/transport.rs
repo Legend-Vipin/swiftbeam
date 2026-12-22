@@ -66,7 +66,10 @@ impl TransportManager {
 
         // 3. Collect prioritized IPv4 candidates (Wi-Fi Direct / Hotspot first, then Wi-Fi/LAN)
         let candidates = resolve_all_local_ips();
-        let local_ip = candidates.first().cloned().or_else(|| Some("127.0.0.1".to_string()));
+        let local_ip = candidates
+            .first()
+            .cloned()
+            .or_else(|| Some("127.0.0.1".to_string()));
 
         // 4. Generate QR Code payload
         let mut qr = QrBootstrap::new(
@@ -137,7 +140,11 @@ impl TransportManager {
             let is_wifi_direct = ip.starts_with("192.168.49.") || ip.starts_with("192.168.43.");
             info!(
                 "Attempting {} (IP: {}:{})",
-                if is_wifi_direct { "Wi-Fi Direct" } else { "Same Wi-Fi" },
+                if is_wifi_direct {
+                    "Wi-Fi Direct"
+                } else {
+                    "Same Wi-Fi"
+                },
                 ip,
                 qr.port
             );
@@ -149,7 +156,9 @@ impl TransportManager {
                 }
             };
 
-            match start_sender_client(server_addr, file_path.clone(), pinned_pub, event_tx.clone()).await {
+            match start_sender_client(server_addr, file_path.clone(), pinned_pub, event_tx.clone())
+                .await
+            {
                 Ok(()) => {
                     self.transport_type = Some(if is_wifi_direct {
                         TransportType::WifiDirect

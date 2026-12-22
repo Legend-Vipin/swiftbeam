@@ -111,7 +111,8 @@ fn build_high_throughput_transport_config() -> quinn::TransportConfig {
     transport_config.receive_window((64u32 * 1024 * 1024).into());
     transport_config.send_window(64 * 1024 * 1024);
     transport_config.initial_rtt(std::time::Duration::from_millis(2));
-    transport_config.congestion_controller_factory(Arc::new(quinn::congestion::BbrConfig::default()));
+    transport_config
+        .congestion_controller_factory(Arc::new(quinn::congestion::BbrConfig::default()));
     transport_config
 }
 

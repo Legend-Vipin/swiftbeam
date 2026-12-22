@@ -88,9 +88,8 @@ class ShareRoomNotifier extends StateNotifier<ShareRoomState> {
   void _onWifiDirectSession(WifiDirectSessionInfo session) {
     if (!mounted) return;
     final port = _webPortal.port;
-    final updatedIp = session.active && session.ip.isNotEmpty
-        ? session.ip
-        : null;
+    final updatedIp =
+        session.active && session.ip.isNotEmpty ? session.ip : null;
     state = state.copyWith(
       wifiDirectActive: session.active,
       wifiJoinQr: session.wifiJoinQrPayload,
@@ -185,11 +184,13 @@ class ShareRoomNotifier extends StateNotifier<ShareRoomState> {
       final port = await _webPortal.start(
         outputDir: downloadsDir.path,
         hostName: hostName,
-        transportLabel: state.wifiDirectActive ? state.transportMode : 'wifi_lan',
+        transportLabel:
+            state.wifiDirectActive ? state.transportMode : 'wifi_lan',
       );
-      final ip = state.wifiDirectActive && _p2pService.currentSession.ip.isNotEmpty
-          ? _p2pService.currentSession.ip
-          : await _webPortal.getLocalIpAddress();
+      final ip =
+          state.wifiDirectActive && _p2pService.currentSession.ip.isNotEmpty
+              ? _p2pService.currentSession.ip
+              : await _webPortal.getLocalIpAddress();
 
       state = state.copyWith(
         isRunning: true,

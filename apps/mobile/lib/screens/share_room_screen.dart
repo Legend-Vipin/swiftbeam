@@ -29,10 +29,9 @@ class ShareRoomScreen extends ConsumerWidget {
     final room = ref.watch(shareRoomProvider);
     final notifier = ref.read(shareRoomProvider.notifier);
 
-    final activeQrData =
-        (room.showWifiQrTab && room.wifiJoinQr.isNotEmpty)
-            ? room.wifiJoinQr
-            : room.portalUrl;
+    final activeQrData = (room.showWifiQrTab && room.wifiJoinQr.isNotEmpty)
+        ? room.wifiJoinQr
+        : room.portalUrl;
 
     return Scaffold(
       backgroundColor: SwiftBeamColors.background,

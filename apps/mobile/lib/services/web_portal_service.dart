@@ -448,7 +448,8 @@ class WebPortalService {
     final file = File(targetPath);
     final filename = p.basename(targetPath);
     final size = file.lengthSync();
-    final transferId = 'web_dl_${DateTime.now().millisecondsSinceEpoch}_$filename';
+    final transferId =
+        'web_dl_${DateTime.now().millisecondsSinceEpoch}_$filename';
 
     _eventController.add(
       WebPortalEvent(
@@ -514,7 +515,8 @@ class WebPortalService {
 
   // Sanitize filename to prevent path traversal and handle duplicates
   String _resolveSafeUniquePath(String outputDir, String rawFilename) {
-    final sanitized = p.basename(rawFilename).replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');
+    final sanitized =
+        p.basename(rawFilename).replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');
     final safeName = sanitized.isEmpty ? 'upload.bin' : sanitized;
     var candidate = p.join(outputDir, safeName);
     if (!File(candidate).existsSync()) {
@@ -547,7 +549,8 @@ class WebPortalService {
     final targetPath = _resolveSafeUniquePath(_outputDir!, rawName);
     final filename = p.basename(targetPath);
     final expectedTotal = request.contentLength > 0 ? request.contentLength : 0;
-    final transferId = 'web_ul_${DateTime.now().millisecondsSinceEpoch}_$filename';
+    final transferId =
+        'web_ul_${DateTime.now().millisecondsSinceEpoch}_$filename';
 
     _eventController.add(
       WebPortalEvent(
@@ -573,9 +576,8 @@ class WebPortalService {
         receivedBytes += chunk.length;
         final elapsedMs = stopwatch.elapsedMilliseconds;
         if (elapsedMs - lastEmitMs >= 200) {
-          final speedBps = elapsedMs > 0
-              ? ((receivedBytes * 1000) / elapsedMs).round()
-              : 0;
+          final speedBps =
+              elapsedMs > 0 ? ((receivedBytes * 1000) / elapsedMs).round() : 0;
           _eventController.add(
             WebPortalEvent(
               type: WebPortalEventType.uploadProgress,
